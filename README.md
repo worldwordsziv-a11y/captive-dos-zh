@@ -9,9 +9,8 @@
 
 > 经典科幻第一人称地牢探索 RPG **《囚徒》（*Captive*, 1992 PC-DOS v1.09）** 的完整简体中文汉化补丁与开源逆向工程项目（*Complete Simplified Chinese Localization & 16-bit Real-Mode VGA Font Hook for Captive PC-DOS*）。
 >
-> 🔗 同系列复古地牢汉化项目：
-> - **《地下城主》（Dungeon Master）CSBwin Plus 简体中文版** → [dm1-csbwin-plus-zh](https://github.com/worldwordsziv-a11y/dm1-csbwin-plus-zh)
-> - **《地下城主 2：骷髅堡传奇》（SKULLWIN）简体中文版** → [dm2-skullwin-zh](https://github.com/worldwordsziv-a11y/dm2-skullwin-zh)
+
+
 
 本项目采用 **纯 16-bit 实模式 x86 汇编原生中文渲染钩子 + 外置紧凑点阵字库（`ZHRES.DAT`）+ 无损图像/动画重编码 + 零依赖二进制差分补丁（`CPATCH1`）** 方案，在保持原版 DOS 16 位程序、存档格式、终端密码机制与 32 色 VGA 视觉风格原汁原味的前提下，实现全流程高质量简体中文体验。
 
