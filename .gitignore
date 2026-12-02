@@ -1,0 +1,42 @@
+# Build & verification outputs
+/build/
+/dist/
+/screenshots/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.tmp
+
+# Downloaded third-party font archives (download from TakWolf/fusion-pixel-font)
+/assets/
+
+# Release archives (distributed via GitHub Releases, not committed to Git)
+releases/*.zip
+releases/_patch_stage/
+
+# Copyrighted retail DOS game files & generated binaries (NEVER commit)
+*.EXE
+*.exe
+*.COM
+*.com
+*.BAT
+*.bat
+*.PL5
+*.pl5
+*.ANM
+*.anm
+*.DAT
+*.dat
+*.SAV
+*.sav
+*.OVL
+*.ovl
+*.DRV
+*.drv
+*.XMI
+*.xmi
+*.VOC
+*.voc
+*.SND
+*.snd

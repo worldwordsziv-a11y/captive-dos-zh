@@ -1,0 +1,98 @@
+{
+  "anm": [
+    {
+      "asset": "TEST0.ANM",
+      "cues": [
+        {"first_frame": 0, "en": "Courtroom 101, 2127ad.", "zh_annotated": "公元2127年{NL}101号法庭"}
+      ]
+    },
+    {
+      "asset": "TEST2.ANM",
+      "cues": [
+        {"first_frame": 3, "en": "You have been convicted of crimes against the state...", "zh_annotated": "本庭裁定：{NL}你犯有危害国家罪……"}
+      ]
+    },
+    {
+      "asset": "TEST4.ANM",
+      "cues": [
+        {"first_frame": 0, "en": "...and I hereby sentence you to two hundred and fifty years in suspended animation.", "zh_annotated": "现判处你{NL}在休眠中服刑250年。"}
+      ]
+    },
+    {
+      "asset": "TEST7.ANM",
+      "cues": [
+        {"first_frame": 0, "en": "Convicted of a crime you did not commit, you are transported to an orbiting space station to begin your 250 year sentence...", "zh_annotated": "你蒙冤获罪，被押往{NL}一座在轨空间站，{NL}开始服250年刑期……"}
+      ]
+    },
+    {
+      "asset": "TEST11.ANM",
+      "cues": [
+        {"first_frame": 0, "en": "248 years later...", "zh_annotated": "248年后……"}
+      ]
+    },
+    {
+      "asset": "TEST12.ANM",
+      "cues": [
+        {"first_frame": 0, "en": "Directive 122-01A", "zh_annotated": "指令 122-01A"},
+        {"first_frame": 1, "en": "Initiate abort", "zh_annotated": "启动中止程序"}
+      ]
+    },
+    {
+      "asset": "TEST15.ANM",
+      "cues": [
+        {"first_frame": 0, "en": "CAPTIVE", "zh_annotated": "囚徒"},
+        {"first_frame": 0, "en": "(C)1992 Mindscape", "zh_annotated": "MINDSCAPE 版权所有{NL}1992"},
+        {"first_frame": 0, "en": "Programming by TAG", "zh_annotated": "程序：TAG"},
+        {"first_frame": 0, "en": "Graphic Intro by Pete James", "zh_annotated": "序幕美术：皮特·詹姆斯"},
+        {"first_frame": 0, "en": "An Antony Crowther design", "zh_annotated": "设计：安东尼·克劳瑟"}
+      ]
+    }
+  ],
+  "pl5": [
+    {
+      "asset": "GAMESCRN.PL5",
+      "labels": [
+        {
+          "id": "title_edition",
+          "en": "Captive",
+          "zh_annotated": "囚徒 · 中文汉化版"
+        },
+        {
+          "id": "subtitle_design",
+          "en": "AN ANTONY CROWTHER DESIGN",
+          "zh_annotated": "设计：安东尼·克劳瑟"
+        },
+        {
+          "id": "pc_conversion_qa",
+          "en": "PC CONVERSION AND QA BY TAG",
+          "zh_annotated": "PC 移植与品控：TAG"
+        },
+        {
+          "id": "intro_art",
+          "en": "INTRO GRAPHICS BY PETE JAMES",
+          "zh_annotated": "序幕美术：皮特·詹姆斯"
+        },
+        {
+          "id": "copyright",
+          "en": "(C) 1990 MINDSCAPE / 1992",
+          "zh_annotated": "(C) 1990-1992 MINDSCAPE"
+        }
+      ]
+    },
+    {
+      "asset": "ICONS.PL5",
+      "labels": [
+        {
+          "id": "orbit",
+          "en": "ORBIT",
+          "zh_annotated": "入轨"
+        },
+        {
+          "id": "land",
+          "en": "LAND",
+          "zh_annotated": "着陆"
+        }
+      ]
+    }
+  ]
+}
