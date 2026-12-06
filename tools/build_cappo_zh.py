@@ -25,6 +25,10 @@ EXPORTS = (
     "disk_click", "skip_row", "skill_confirm", "disk_format", "numeric_segment",
     "disk_gui_segment", "end",
 )
+TRAINER_EXPORTS = (
+    "trainer_irq", "trainer_tick", "trainer_hp", "trainer_condition", "trainer_ammo",
+    "trainer_present", "trainer_password", "trainer_transition",
+)
 
 
 def u16(number):
@@ -120,9 +124,11 @@ def record_header(row):
     return bytes(header)
 
 
-def redirect(index):
+def redirect(index, length=4):
     lo, hi = index % 255, index // 255
-    return bytes((0x0F, lo + 1, hi + 1, 0))
+    if length < 4:
+        raise ValueError("redirect token requires at least 4 bytes")
+    return bytes((0x0F, lo + 1, hi + 1)) + b"\x01" * (length - 4) + b"\x00"
 
 
 def resource_pack(rows, glyphs, bitmaps):
@@ -219,22 +225,32 @@ def install_hooks(image, hook_segment, exports, resize):
         (0xCC23, 0x8E, 0x8C, "Ending first window start"),
         (0xCC28, 0x9A, 0x96, "Ending action boundary"),
         (0xCC30, 0xA5, 0xA0, "Ending second window end"),
-        (0xAA32, 0x9D, 160, "Shop global exit boundary"),
-        (0xAAE5, 0x95, 150, "Shop sell main menu"),
-        (0xAB1C, 0x95, 150, "Shop skip state main menu"),
-        (0xAB67, 0x95, 150, "Shop repair main menu"),
-        (0xABA5, 0x95, 150, "Shop material main menu"),
-        (0xABAD, 0x83, 129, "Shop material window end"),
-        (0xABB2, 0x56, 79, "Shop material window start"),
-        (0xABDD, 0x95, 150, "Shop grade main menu"),
-        (0xABE5, 0x7A, 121, "Shop grade window end"),
-        (0xABEA, 0x56, 81, "Shop grade window start"),
-        (0xAC08, 0x95, 150, "Shop quote main menu"),
-        (0xACCD, 0x8A, 140, "Shop paging window start"),
+        (0xAA32, 0x9D, 157, "Shop global exit boundary"),
+        (0xAA3C, 0x4C, 84, "Shop box and label bottom edge"),
+        (0xAA41, 0x26, 39, "Shop gold target left edge"),
+        (0xAA46, 0x38, 59, "Shop gold target right edge"),
+        (0xAA4B, 0x94, 151, "Shop item target left edge"),
+        (0xAA51, 0xA8, 170, "Shop item target right edge"),
+        (0xAAE5, 0x95, 147, "Shop droid repair main menu"),
+        (0xAB1C, 0x95, 147, "Shop skip state main menu"),
+        (0xAB67, 0x95, 147, "Shop sell main menu"),
+        (0xABA5, 0x95, 147, "Shop material main menu"),
+        (0xABAD, 0x83, 134, "Shop material window end"),
+        (0xABB2, 0x56, 84, "Shop material window start"),
+        (0xABDD, 0x95, 147, "Shop grade main menu"),
+        (0xABE5, 0x7A, 124, "Shop grade window end"),
+        (0xABEA, 0x56, 84, "Shop grade window start"),
+        (0xAC08, 0x95, 147, "Shop quote main menu"),
+        (0xACCD, 0x8A, 138, "Shop paging window start"),
+        (0xB44C, 70, 69, "Shop body ends above the footer"),
+        (0xB45A, 6, 7, "Shop footer height"),
+        (0xAE30, 6, 7, "Shop main-menu band height"),
+        (0xAFB8, 6, 7, "Shop skip band height"),
     ):
         byte(address, old, new, label)
     image.patch(0xAA35, "80 FA 56 73 78", rel16(b"\xe9", 0xAA35, 0xA7D0) + b"\x90\x90",
                 "Shop state-sensitive top gate")
+    image.patch(0xAA73, "83 F9 4C", b"\xc3", "Shop unlabelled area has no action")
     call_patch(0xA7D0, "60 AE EB EB 80 FB 0A 75 03 E9 9B 00",
                "shop_gate", rel16(b"\x0f\x83", 0xA7D5, 0xAAB2) +
                rel16(b"\xe9", 0xA7D9, 0xAA3A))
@@ -251,20 +267,25 @@ def install_hooks(image, hook_segment, exports, resize):
                "material_row", b"\xc3", pad=True)
     image.patch(0xABED, "E8 DA FF", rel16(b"\xe8", 0xABED, 0xA7E0), "Grade row dispatch")
     call_patch(0xA7E0, "74 DD FE CB 74 15", "grade_row", b"\xc3")
-    list_prefix = bytes.fromhex("80 FA 96") + rel16(b"\x0f\x83", 0xAC6D, 0xAA83)
-    list_prefix += bytes.fromhex("80 FA 8C") + rel16(b"\x0f\x83", 0xAC74, 0xACCB)
-    list_prefix += bytes.fromhex("80 FA 50") + rel16(b"\x0f\x82", 0xAC7B, 0xACBA)
+    list_prefix = bytes((0x80, 0xFA, 147)) + rel16(b"\x0f\x83", 0xAC6D, 0xAA83)
+    list_prefix += bytes((0x80, 0xFA, 138)) + rel16(b"\x0f\x83", 0xAC74, 0xACCB)
+    list_prefix += bytes((0x80, 0xFA, 84)) + rel16(b"\x0f\x82", 0xAC7B, 0xACBA)
     image.patch(0xAC6A,
                 "80 FA 95 72 03 E9 11 FE 80 FA 88 73 54 80 FA 58 72 4F 33 DB 8A DA 80 EB 57 D1 EB D1 EB D1 EB",
                 (list_prefix + far("list_row")).ljust(0xAC89 - 0xAC6A, b"\x90"), "Shop list row dispatch",
                 (len(list_prefix) + 3,))
-    image.patch(0xB130, "B9 A8 02", b"\xb9" + u16(28 * 20), "Shop list Y origin")
-    image.patch(0xB16A, "81 C1 A0 00", b"\x81\xc1" + u16(10 * 20), "Shop list Y pitch")
+    image.patch(0xAE2D, "C0 3A", u16(92 * 160), "Shop main-menu band origin")
+    image.patch(0xAFB5, "20 35", u16(83 * 160), "Shop skip band origin")
+    image.patch(0xB0CF, "BF E0 29", rel16(b"\xe9", 0xB0CF, 0xB0DF), "Use translated shop home rules")
+    image.patch(0xB109, "BF E0 33", rel16(b"\xe9", 0xB109, 0xB112), "Use translated shop list rules")
+    image.patch(0xB27F, "BF 60 13", b"\x5b\xc3", "Use translated shop material and grade rules")
+    image.patch(0xB130, "B9 A8 02", b"\xb9" + u16(29 * 20), "Shop list Y origin")
+    image.patch(0xB16A, "81 C1 A0 00", b"\x81\xc1" + u16(9 * 20), "Shop list Y pitch")
     for pointer, old, columns, y, count, label in (
         (0xB826, "15 21 12 2A 0E 33 0F 3C 13 45 5A 21 5A 2A 57 33 52 3C 59 45",
-         (19, 90), 27, 5, "Shop material coordinates"),
+         (19, 90), 29, 5, "Shop material coordinates"),
         (0xB816, "04 21 04 2A 04 33 04 3C 4C 21 4C 2A 4C 33 4C 3C",
-         (4, 76), 29, 4, "Shop grade coordinates"),
+         (4, 74), 29, 4, "Shop grade coordinates"),
     ):
         data = bytes(value for x in columns for row in range(count) for value in (x, y + 10 * row))
         image.patch(DS + pointer, old, data, label)
@@ -281,9 +302,23 @@ def install_hooks(image, hook_segment, exports, resize):
 
     # A78F receives Y in VGA units (20 per scanline). The inspect buffer
     # starts at screen Y170, with usable scanlines 171 through 196.
-    byte(0x8867, 3 * 20, 1 * 20, "Item inspect heading Y")
+    byte(0x8867, 3 * 20, 0, "Item inspect heading Y")
     image.patch(DS + 0x9A99, "90 01", u16(18 * 20), "Item inspect armor and agility Y")
-    image.patch(DS + 0x9AA1, "04 01", u16(10 * 20), "Item inspect power drain Y")
+    for pointer, label in ((0x9AA1, "power drain"), (0x9AA9, "ammunition"), (0x9AB1, "energy")):
+        image.patch(DS + pointer, "04 01", u16(10 * 20), f"Item inspect {label} Y")
+    image.patch(0x60ED, "90 01", u16(18 * 20), "Item inspect jam notice Y")
+
+    # Redirect droid inventory LIFE/POWER sprite descriptors to 9px Chinese labels
+    # placed in the unused yellow region of ICONS.PL5, and shift POWER bar down 1px
+    # (keeping LIFE bar at py=97 clear of the weight readout above it).
+    image.patch(0x23130, "90 56 B8 3C 04 07 04 06",
+                struct.pack("<HH4B", 0x6496, 91 * 160 + 24, 4, 10, 4, 6),
+                "Droid inventory LIFE Chinese sprite")
+    image.patch(0x23138, "FE 5B 70 40 06 07 02 06",
+                struct.pack("<HH4B", 0x6DF6, 101 * 160 + 24, 4, 10, 4, 6),
+                "Droid inventory POWER Chinese sprite")
+    image.patch(0x0A3B2, "BF 98 40", b"\xbf" + u16(104 * 160 + 56),
+                "Droid inventory POWER bar Y")
 
 
 def patch_text(image, rows, records, glyphs):
@@ -299,7 +334,14 @@ def patch_text(image, rows, records, glyphs):
         if row["patch_mode"] not in {"redirect", "inplace_fixed"}:
             continue
         prefix = record_header(row) if row["has_header_3b"] else b""
-        body = redirect(records[row["id"]]) if row["patch_mode"] == "redirect" else encode(row, glyphs)
+        if row["patch_mode"] == "redirect":
+            # Pad non-overlapping redirects with NOP 0x01 up to the original NUL
+            # so NUL-delimited tables (B4B4 items, B4CF materials/grades) keep
+            # exact entry boundaries and flag bytes.
+            pad_len = 4 if row["id"] in {"cappo_14274", "cappo_1a213", "cappo_1a217"} else len(original) - len(prefix)
+            body = redirect(records[row["id"]], pad_len)
+        else:
+            body = encode(row, glyphs)
         image.patch(offset, original, prefix + body, row["id"])
         if row["id"] == "cappo_14274":
             # The menu overwrites the original body byte at DS:5D87.
@@ -311,7 +353,41 @@ def patch_text(image, rows, records, glyphs):
     image.patch(DS + 0xBFEE, "27 BD", u16(0xBD27), "VAR:23 independent redirect")
 
 
-def build(output):
+def trainer_bitmaps(bdf):
+    labels = ("锁血", "锁血无敌：开", "锁血无敌：关", "全员恢复+65500金币", "经验与属性已强化")
+    bitmaps = []
+    for index, label in enumerate(labels):
+        cells = list(struct.iter_unpack(">10H", atlas(bdf, label)))
+        pitch = (len(label) * 10 + 7) // 8
+        rows = bytearray((pitch,))
+        for y in range(10):
+            row = 0
+            for x in range(len(label)):
+                row = (row << 10) | (cells[x][y] >> 6)
+            rows.extend((row << (pitch * 8 - len(label) * 10)).to_bytes(pitch, "big"))
+        bitmaps.append(f"trainer_bitmap_{index}: db " + ",".join(map(str, rows)))
+    return "\n".join(bitmaps) + "\n"
+
+
+def install_trainer_hooks(image, hook_segment, exports):
+    sites = (
+        (0x066E, "0A C0 78 29 3C 2A 74 25", "irq", b""),
+        (0x4328, "33 C0 39 06 77 8D", "tick", b""),
+        (0x8BDC, "8B 54 28 0B D2", "hp", b""),
+        (0x8C34, "8B 5C 28 0B DB", "condition", b""),
+        (0x92FF, "80 7C 03 00 74 2D FE 4C 03", "ammo", b""),
+        (0x448F, "B9 00 7D F3 A5", "present", b""),
+        (0xB517, "E8 4F 00 53 2E 8E 06 B6 42", "password", b"\x53"),
+        (0x4387, "E8 DC 88 E8 13 CB", "transition", b""),
+    )
+    for address, signature, gate, tail in sites:
+        name = "trainer_" + gate
+        payload = b"\x9a" + u16(exports[name]) + u16(hook_segment) + tail
+        image.patch(address, signature, payload.ljust(len(bytes.fromhex(signature)), b"\x90"),
+                    name, (3,))
+
+
+def build(output, *, trainer=False):
     subprocess.run([sys.executable, str(ROOT / "tools/validate_translation.py")], check=True)
     source = (ROOT / "build/orig_unpacked/CAPPO.EXE").read_bytes()
     mz = list(struct.unpack_from("<14H", source))
@@ -347,15 +423,24 @@ def build(output):
         "VECTOR_SYSTEM": records["cappo_1ae71"],
         "MENU_BLIT_Y_OFFSET": MENU_BLIT_Y_OFFSET,
     }
-    subprocess.run([str(NASM), "-f", "bin", *(f"-D{k}={v}" for k, v in defines.items()),
+    export_names = EXPORTS
+    asm_options = []
+    if trainer:
+        defines["TRAINER"] = 1
+        export_names += TRAINER_EXPORTS
+        (output / "cappo_trainer_bitmaps.inc").write_text(trainer_bitmaps(bdf), encoding="ascii")
+        asm_options = ["-I", str(ROOT / "src") + "/", "-I", str(output) + "/"]
+    subprocess.run([str(NASM), "-f", "bin", *asm_options, *(f"-D{k}={v}" for k, v in defines.items()),
                     "-o", str(hook_path), str(ROOT / "src/cappo_zh_hook.asm")], check=True)
     hook = hook_path.read_bytes()
-    exports = dict(zip(EXPORTS, struct.unpack_from(f"<{len(EXPORTS)}H", hook), strict=True))
+    exports = dict(zip(export_names, struct.unpack_from(f"<{len(export_names)}H", hook), strict=True))
     if exports["end"] != len(hook):
         raise ValueError("unexpected hook size")
     image = Image(original)
     resize = (hook_start + len(hook) + 15) // 16 + mz[5] - 0x20
     install_hooks(image, hook_segment, exports, resize)
+    if trainer:
+        install_trainer_hooks(image, hook_segment, exports)
     patch_text(image, rows, records, glyphs)
     extra_relocs = [*image.relocations, hook_start + exports["numeric_segment"],
                     hook_start + exports["disk_gui_segment"]]
@@ -410,8 +495,11 @@ def build(output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "build/cappo_zh")
-    build(parser.parse_args().output)
+    parser.add_argument("--trainer", action="store_true")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    default = "build/cappo_trainer" if args.trainer else "build/cappo_zh"
+    build(args.output or ROOT / default, trainer=args.trainer)
 
 
 if __name__ == "__main__":

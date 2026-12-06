@@ -26,17 +26,21 @@
 | :---: | :---: |
 | ![硬件配置界面](docs/screenshots/01_intro_setup.png) | ![开场过场动画](docs/screenshots/02_intro_cutscene.png) |
 
-| 标题画面（保留原版标志 + 10px 制作表） | 全息星图与高清 `入轨`/`着陆` 按钮 |
+| 标题画面（保留原版标志 + 10px 制作表） | 全息星图与高清 `入轨`/`着陆`/`存档` 按钮 |
 | :---: | :---: |
 | ![标题画面](docs/screenshots/03_title_screen.png) | ![全息星图](docs/screenshots/04_holamap.png) |
 
-| 机兵装备蓝图与底栏属性 | 机兵技能与属性面板 |
+| 机兵装备蓝图（`生命`/`能量`）与底栏属性 | 机兵技能与属性面板 |
 | :---: | :---: |
 | ![机兵装备蓝图](docs/screenshots/05_dungeon_hud.png) | ![机兵技能面板](docs/screenshots/06_droid_skills.png) |
 
 | 暂停与声音设置菜单（144×114 对齐） | 存档槽管理界面 |
 | :---: | :---: |
 | ![暂停菜单](docs/screenshots/07_pause_menu.png) | ![存档界面](docs/screenshots/08_save_menu.png) |
+
+| 基地商店与交易界面（v1.0.1 对齐修复） |
+| :---: |
+| ![商店界面](docs/screenshots/09_shop.png) |
 
 ---
 
@@ -48,11 +52,11 @@
   - 保留游戏内终端与密码门原有的英文字符/数字输入逻辑，完全兼容原版存档与攻略密码。
 - **原生 16-bit 实模式 10×10 像素中文渲染引擎**：
   - 原版 `CAPPO.EXE` 为 LZEXE 0.91 压缩的 16 位 DOS 实模式程序，内置字模仅支持 `5×7` / `6×6` ASCII。
-  - 本项目在无损解包后的 MZ 镜像尾部注入仅 **2,331 字节** 的纯 NASM 16 位实模式汇编模块（`src/cappo_zh_hook.asm`），峰值常规内存仍保留约 **83 KB** 裕量。
-  - 外置 `ZHRES.DAT`（12,292 字节）收录开源像素字体 **[Fusion Pixel 10px](https://github.com/TakWolf/fusion-pixel-font)** 全量 **446 个 10×10 汉字与标点字形（0 缺字）**，原生支持原版 32 色 VGA 调色板、阴影、粗体、条件分支与 `{VAR:00..2C}` 动态变量展开。
+  - 本项目在无损解包后的 MZ 镜像尾部注入仅 **2,431 字节** 的纯 NASM 16 位实模式汇编模块（`src/cappo_zh_hook.asm`），峰值常规内存仍保留充足裕量。
+  - 外置 `ZHRES.DAT`（12,296 字节）收录开源像素字体 **[Fusion Pixel 10px](https://github.com/TakWolf/fusion-pixel-font)** 全量 **446 个 10×10 汉字与标点字形（0 缺字）**，原生支持原版 32 色 VGA 调色板、阴影、粗体、条件分支与 `{VAR:00..2C}` 动态变量展开。
 - **像素级 UI 对齐与小字可读性平衡**：
-  - 精确按真实 `144×114` 内视口坐标重新排版所有菜单、确认框、商店列表、分割线与鼠标点击热区，并通过全自动像素重叠检测与实机截图验证。
-  - 遵循低分辨率像素可读性原则：标题制作表与 `入轨`/`着陆` 按钮以全尺寸 10×10 像素字体（加 1px 暗色描边）重绘；对像素框仅 5–7px 高的极小图标文字（`CAMERA`、`SAVE`、`LIFE`、`POWER`）保留原版锐利英文字素，避免强行缩字糊成色块。
+  - 精确按真实 `144×114` 内视口坐标重新排版所有菜单、确认框、商店列表、底栏物品检视、分割线与鼠标点击热区，并通过全自动像素重叠检测与实机截图验证。
+  - 遵循低分辨率像素可读性原则：标题制作表与 `入轨`/`着陆`/`存档` 按钮以 9–10px 像素字体（加 1px 暗色描边）重绘；在 `ICONS.PL5` 空白区新增 9px 透明底 `生命`（绿字黑影）与 `能量`（黄字黑影）精灵并重定位描述符；仅对 5px 极窄顶框 `CAMERA` 保留原版锐利英文字素，避免缩字糊成色块。
 - **从零重写的全中文 VGA 配置程序**：
   - 原版文本模式 `INTRO.EXE` 无法在纯 DOS 英文环境下显示中文；本项目用 16 位实模式汇编从零编写 `src/intro_zh.asm`（1,883 字节，内嵌 57 字形），在 VGA Mode 13h 下渲染全中文配置菜单，并经 **36/36 组 BDA `0000:04F0..04F4` 硬件配置组合矩阵** 验证与原版完全等价。
 
@@ -65,7 +69,7 @@
 
 ### Windows 一键安装（零依赖，无需 Python）
 1. 准备好您的原版 `CAPTIVE` 游戏文件夹（内含 `CAPPO.EXE`、`CAPICS\`、`ANIMS\` 等）。
-2. 前往右侧 **[Releases 页面](https://github.com/worldwordsziv-a11y/captive-dos-zh/releases)** 下载最新补丁包 `Captive-DOS-ZH-Patch-v1.0.zip`（约 34 KB）并解压。
+2. 前往右侧 **[Releases 页面](https://github.com/worldwordsziv-a11y/captive-dos-zh/releases)** 下载最新补丁包 `Captive-DOS-ZH-Patch-v1.0.1.zip`（约 35 KB）并解压。
 3. **应用补丁**（任选其一）：
    - 将原版 `CAPTIVE` 文件夹直接**拖放到 `安装汉化补丁.bat` 图标上**；
    - 或把补丁文件放到 `CAPTIVE` 文件夹同级目录后直接双击 `安装汉化补丁.bat`。
@@ -94,7 +98,7 @@ python3 apply_patch.py /path/to/CAPTIVE
 | 模块 | 实现文件 | 技术细节 |
 | :--- | :--- | :--- |
 | LZ91 解包器 | [`tools/unlzexe.py`](tools/unlzexe.py) | 纯 Python 实现 LZEXE 0.91 位流与重定位表还原（`CAPPO.EXE` 73,575 B → 145,330 B / 172 relocs） |
-| 16-bit 汉化内核 | [`src/cappo_zh_hook.asm`](src/cappo_zh_hook.asm) | 追加 2,331 B 实模式代码段；启动加载 `ZHRES.DAT`；挂钩 `A75B`/`A78F`/`A955` 文本解释器与 `D31E`/`D343`/`D378` 星图矢量文字 |
+| 16-bit 汉化内核 | [`src/cappo_zh_hook.asm`](src/cappo_zh_hook.asm) | 追加 2,431 B 实模式代码段；启动加载 `ZHRES.DAT`；挂钩 `A75B`/`A78F`/`A955` 文本解释器与 `D31E`/`D343`/`D378` 星图矢量文字 |
 | 无碰撞双字节编码 | [`tools/build_cappo_zh.py`](tools/build_cappo_zh.py) | 汉字编码 `0x10..0x1F` + `0x20..0xFE`；3 字节非零重定向令牌 `0x0F lo hi` 兼容原版 NUL 扫描表；6 项自动化校验器 [`tools/validate_translation.py`](tools/validate_translation.py) |
 | 图像与过场重编码 | [`tools/pl5_codec.py`](tools/pl5_codec.py)、[`tools/build_pl5_zh.py`](tools/build_pl5_zh.py)、[`tools/build_anm_zh.py`](tools/build_anm_zh.py) | 23/23 `.PL5` 5-bitplan 字节级无损往返；7 组 `.ANM` 差分帧无损字幕重绘并完整保留原版脚本与调色板 |
 | 独立中文配置程序 | [`src/intro_zh.asm`](src/intro_zh.asm)、[`tools/build_intro_zh.py`](tools/build_intro_zh.py) | 1,883 B 独立 VGA Mode 13h MZ 可执行文件，写入原版 BDA `0000:04F0..04F4` 硬件配置字节 |
@@ -167,7 +171,7 @@ python -B tools/build_all.py
 # 2) 运行 Unicorn 16-bit 机器码渲染与点击热区自测
 python -B tools/test_zh_render.py --machine-code
 
-# 3) 生成零版权资产的 CPATCH1 二进制差分补丁包（releases/Captive-DOS-ZH-Patch-v1.0.zip）
+# 3) 生成零版权资产的 CPATCH1 二进制差分补丁包（releases/Captive-DOS-ZH-Patch-v1.0.1.zip）
 python -B tools/pack_patch_release.py
 ```
 

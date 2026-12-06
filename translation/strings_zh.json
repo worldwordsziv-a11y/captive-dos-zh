@@ -1997,11 +1997,11 @@
     "patch_mode": "redirect",
     "line_y": [
       36,
-      49,
-      65,
-      76,
-      87,
-      98
+      47,
+      58,
+      68,
+      78,
+      88
     ],
     "layout_x": 36
   },
@@ -2023,7 +2023,7 @@
     "zh_annotated": "{B}上页{X:61}{C:99}下页{/B}",
     "patch_mode": "redirect",
     "line_y": [
-      88
+      83
     ],
     "layout_x": 25
   },
@@ -2045,7 +2045,7 @@
     "zh_annotated": "{B}欢迎下次再来{/B}",
     "patch_mode": "redirect",
     "line_y": [
-      98
+      102
     ],
     "layout_x": 41
   },
@@ -2064,8 +2064,12 @@
     "do_not_translate": false,
     "do_not_translate_reason": null,
     "notes": "A75B header [color, x, y] = [93, 1B, 02]. SI loaded at 0xB499 for 0xA75B.",
-    "zh_annotated": "金币{X:68}{VAR:20}",
-    "patch_mode": "redirect"
+    "zh_annotated": "{COND:FF}金币{C:9F}{C:93}{X:77}{VAR:20}",
+    "patch_mode": "redirect",
+    "line_y": [
+      20
+    ],
+    "layout_x": 6
   },
   {
     "id": "cappo_1918c",
@@ -2228,6 +2232,9 @@
     "notes": "A75B header [color, x, y] = [99, 3D, 57]. SI loaded at 0xAFBD for 0xA75B.",
     "zh_annotated": "{B}跳过{/B}",
     "patch_mode": "redirect",
+    "line_y": [
+      83
+    ],
     "layout_x": 61
   },
   {
@@ -2248,9 +2255,9 @@
     "zh_annotated": "主菜单",
     "patch_mode": "redirect",
     "line_y": [
-      98
+      92
     ],
-    "layout_x": 51
+    "layout_x": 56
   },
   {
     "id": "cappo_1924e",
@@ -2269,6 +2276,9 @@
     "notes": "A75B header [color, x, y] = [9D, 11, 22]. SI loaded at 0xB027 for 0xA75B.",
     "zh_annotated": "本店不收这种物品",
     "patch_mode": "redirect",
+    "line_y": [
+      31
+    ],
     "layout_x": 31
   },
   {

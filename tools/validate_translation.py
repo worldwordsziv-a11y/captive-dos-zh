@@ -43,7 +43,7 @@ FIXED_BYTES = {
     "1ae83": ((13, 14), (18, 20)),
 }
 VERBATIM = {"1a172", "1a176", "1a17b", "1a17f", "1a182", "1a186", "1a275"}
-PANEL_CALL_X = {"18c3d": 0x1D, "18c52": 0x0C, "18c64": 0x1D, "18c72": 0x1D,
+PANEL_CALL_X = {"18c3d": 0x1D, "18c52": 0x1D, "18c64": 0x1D, "18c72": 0x1D,
                 "18ca7": 0x1D, "18c83": 0x1D, "18c95": 0x44}
 # Screen Y intervals for interactive text, indexed by rendered line.
 # The Stage 4 dispatcher will use the same intervals described in the glossary.
@@ -53,8 +53,9 @@ HITS = {
     "1425e": {0: (104, 116)}, "1426a": {0: (104, 116)},
     "1428a": {0: (121, 136)}, "142d5": {0: (156, 167)},
     "190b1": {1: (92, 107)}, "190d2": {0: (78, 92), 1: (92, 107)},
-    "190e1": {i: (y, y + 10) for i, y in enumerate((117, 128, 139, 150), 2)},
-    "19159": {0: (140, 150)}, "19237": {0: (139, 149)}, "19241": {0: (150, 160)},
+    "190e1": {i: (y, y + 10) for i, y in enumerate((113, 123, 133, 143), 2)},
+    "19159": {0: (138, 147)}, "19237": {0: (138, 147)}, "19241": {0: (147, 157)},
+    "1916a": {0: (157, 166)},
     "18cee": {i: (52 + y, 52 + y + (11 if y == 102 else 10))
               for i, y in enumerate((*SLOT_ROWS, 102), 1)},
     "18d4c": {i: (52 + y, 52 + y + (11 if y == 102 else 10))
@@ -72,7 +73,7 @@ ANM_CUES = {
 PL5_LABELS = {
     "GAMESCRN.PL5": {"title_edition", "subtitle_design", "pc_conversion_qa",
                      "intro_art", "copyright"},
-    "ICONS.PL5": {"orbit", "land"},
+    "ICONS.PL5": {"save", "orbit", "land", "life", "power"},
 }
 
 
@@ -108,7 +109,7 @@ def parse(value, mode):
             raise ValueError(f"{kind} is not valid on this render path")
         if (kind == "NOP" and operand != 1) or (kind == "C" and operand < 0x80):
             raise ValueError(f"invalid {kind} operand {operand:02X}")
-        if (kind == "VAR" and operand > 0x2C) or (kind == "COND" and operand > 8):
+        if (kind == "VAR" and operand > 0x2C) or (kind == "COND" and operand > 8 and operand != 0xFF):
             raise ValueError(f"invalid {kind} selector {operand:02X}")
         if kind == "B":
             if bold:
@@ -222,7 +223,7 @@ class Line:
     height: int = 0
 
 
-def measure(parts, image, x, y, mode, line_y=None):
+def measure(parts, image, x, y, mode, line_y=None, *, compact=False):
     intro = mode == "intro_vga"
     start = x + (mode in {"redirect", "inplace_fixed", "skip"})
     pen = start
@@ -242,7 +243,7 @@ def measure(parts, image, x, y, mode, line_y=None):
             elif kind == "HNL":
                 next_y = line.y + 3
             else:
-                next_y = line.y + (11 if line.height == 10 else 6)
+                next_y = line.y + (11 if line.height >= 9 else 6)
             lines.append(Line(next_y))
             pen = start
         elif kind in {"B", "/B"}:
@@ -260,7 +261,7 @@ def measure(parts, image, x, y, mode, line_y=None):
             pen += width
             line.right = max(line.right, pen)
             if value != " ":
-                line.height = max(line.height, 10 if cjk or intro else 5)
+                line.height = max(line.height, (9 if compact else 10) if cjk or intro else 5)
     if line_y is not None and len(lines) != len(line_y):
         raise ValueError("line_y is longer than the expanded text")
     return lines
@@ -282,7 +283,8 @@ def check_hits(key, lines, errors):
         line = lines[index]
         if key == "1a4f2" and not line.height:
             continue  # Conditional skill entries can both be absent.
-        if not line.height or not top <= line.y + 52 <= bottom - line.height:
+        panel_top = 55 if 0x190E1 <= int(key, 16) <= 0x19241 else 52
+        if not line.height or not top <= line.y + panel_top <= bottom - line.height:
             errors["layout"].add(f"cappo_{key}: button {index + 1} falls outside screen Y {top}–{bottom}")
 
 
@@ -364,7 +366,10 @@ def validate(rows, source, media, image, font):
                 original_vars = []  # Body-scan percentage view uses distinct label from Skills HEALTH.
             if [p[1] for p in parts if p[0] == "VAR"] != original_vars:
                 raise ValueError("VAR order or multiplicities differ from the expected expansion")
-            if selectors(parts, "COND") != selectors(en, "COND"):
+            expected_conditions = selectors(en, "COND")
+            if key == "19180":
+                expected_conditions[0xFF] = 1
+            if selectors(parts, "COND") != expected_conditions:
                 raise ValueError("COND selectors differ from the source")
             if mode == "intro_vga":
                 if [p for p in parts if p[0] in {"Y", "X"}] != [p for p in en if p[0] in {"Y", "X"}]:
@@ -414,7 +419,8 @@ def validate(rows, source, media, image, font):
             try:
                 enabled = {n for n, drawn in zip(conditions, flags) if drawn}
                 expanded = expand(parts, fragments, enabled, skill)
-                lines = measure(expanded, image, x, y, mode, line_y)
+                compact = label.startswith("cappo_") and 0x190E1 <= int(key, 16) <= 0x1926B
+                lines = measure(expanded, image, x, y, mode, line_y, compact=compact)
                 check_lines(lines, 158 if mode == "intro_vga" else PANEL_TEXT_RIGHT,
                             300 if mode == "intro_vga" else PANEL_HEIGHT, errors, label)
                 check_hits(key, lines, errors)

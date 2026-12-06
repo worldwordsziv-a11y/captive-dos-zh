@@ -83,6 +83,11 @@
       "asset": "ICONS.PL5",
       "labels": [
         {
+          "id": "save",
+          "en": "SAVE",
+          "zh_annotated": "存档"
+        },
+        {
           "id": "orbit",
           "en": "ORBIT",
           "zh_annotated": "入轨"
@@ -91,6 +96,16 @@
           "id": "land",
           "en": "LAND",
           "zh_annotated": "着陆"
+        },
+        {
+          "id": "life",
+          "en": "LIFE",
+          "zh_annotated": "生命"
+        },
+        {
+          "id": "power",
+          "en": "POWER",
+          "zh_annotated": "能量"
         }
       ]
     }

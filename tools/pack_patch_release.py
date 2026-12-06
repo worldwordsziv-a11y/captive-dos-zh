@@ -745,11 +745,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Build Captive DOS ZH delta patch release zip.")
     parser.add_argument("--orig", type=Path, default=SOURCE, help="Original CAPTIVE directory")
     parser.add_argument("--zh", type=Path, default=ROOT / "dist/CAPTIVE", help="Built Chinese CAPTIVE directory")
-    parser.add_argument("--version", default="v1.0.0", help="Release version tag")
+    parser.add_argument("--version", default="v1.0.1", help="Release version tag")
     parser.add_argument(
         "--output",
         type=Path,
-        default=ROOT / "releases/Captive-DOS-ZH-Patch-v1.0.zip",
+        default=ROOT / "releases/Captive-DOS-ZH-Patch-v1.0.1.zip",
         help="Output zip path",
     )
     args = parser.parse_args()

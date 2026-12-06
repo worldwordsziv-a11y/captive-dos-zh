@@ -6,6 +6,10 @@ org 0
 dw startup, render, mission, copyright, system_title, shop_gate, shop_home
 dw list_row, material_row, grade_row, skills_row, disk_click
 dw skip_row, skill_confirm, disk_format, numeric_gate+2, disk_gui_gate+2, code_end
+%ifdef TRAINER
+dw trainer_irq, trainer_tick, trainer_hp, trainer_condition, trainer_ammo
+dw trainer_present, trainer_password, trainer_transition
+%endif
 
 %define COLOR       0xae60
 %define LINE        0xae62
@@ -140,8 +144,26 @@ render:
     mov byte [cs:compact_cjk],0
     cmp si,0xa74d                ; item-inspect armor and agility
     je .compact
+    cmp si,0xa762                ; item-inspect energy and condition
+    je .compact
+    cmp si,0xa774                ; item-inspect ammunition
+    je .compact
+    cmp si,0xa793                ; item-inspect jam notice
+    je .compact
     cmp si,0xa7b7                ; item-inspect power drain
+    je .compact
+    cmp word [cs:stride],160
     jne .nested
+    cmp word [0x8d03],0          ; active shop
+    je .nested
+    cmp si,0xabf4                ; shop headers and option text
+    jb .nested
+    cmp si,0xad7e
+    jbe .compact
+    cmp si,0xb8b0                ; shop draws names from the original item tables
+    jb .nested
+    cmp si,0xbca5
+    jae .nested
 .compact:
     mov byte [cs:compact_cjk],1
 .nested:
@@ -301,6 +323,12 @@ stream:
     jmp .next
 .condition:
     fs lodsb
+    cmp al,0xff                  ; the shop's left label shares the amount field
+    jne .skill_condition
+    cmp word [0x8d0b],0
+    je .next
+    jmp short .skip
+.skill_condition:
     movzx bx,al
     add bx,[0x8dc1]
     cmp byte [bx],8
@@ -636,15 +664,15 @@ shop_gate:
     mov bx,[0x8d05]
     cmp bx,1
     jne .material
-    mov al,80
+    mov al,84
 .material:
     cmp bx,5
     jne .grade
-    mov al,79
+    mov al,84
 .grade:
     cmp bx,6
     jne .done
-    mov al,81
+    mov al,84
 .done:
     cmp dl,al
     pop bx
@@ -653,17 +681,15 @@ shop_gate:
 
 shop_home:
     xor bx,bx
-    cmp dl,117
+    cmp dl,113
     jb .done
     mov al,dl
-    sub al,117
+    sub al,113
     xor ah,ah
-    mov bl,11
+    mov bl,10
     div bl
     xor bx,bx
     cmp al,4
-    jae .done
-    cmp ah,10
     jae .done
     mov bl,al
     inc bx
@@ -673,21 +699,17 @@ shop_home:
 
 list_row:
     mov al,dl
-    sub al,80
+    sub al,84
     xor ah,ah
-    mov bl,10
+    mov bl,9
     div bl
     movzx bx,al
     retf
 
 material_row:
-    mov al,79
-    jmp short shop_row
 grade_row:
-    mov al,81
-shop_row:
-    neg al
-    add al,dl
+    mov al,dl
+    sub al,84
     xor ah,ah
     mov bl,10
     div bl
@@ -716,9 +738,9 @@ skills_row:
 skip_row:
     cmp word [0x8d41],0
     je .invalid
-    cmp dl,139
+    cmp dl,138
     jb .invalid
-    cmp dl,149
+    cmp dl,147
     cmc
     retf
 .invalid:
@@ -791,6 +813,8 @@ panel_rules:
     je .shop_home
     cmp si,0xac69+3
     je .shop_list
+    cmp si,0xad51+3
+    je .shop_models
     jmp .done
 .slots:
     mov bx,.slot_rules
@@ -827,19 +851,32 @@ panel_rules:
 .format_rules db 30,40,51,62,75,0xff
 .confirm_rules db 30,40,51,54,65,0xff
 .shop_home:
-    mov dx,64
-    mov bp,11
+    mov dx,58
+    mov bp,10
+    mov bx,102
     jmp short .paint
 .shop_list:
-    mov dx,27
+    mov dx,29
+    mov bp,9
+    mov bx,92
+    jmp short .paint
+.shop_models:
+    mov ax,[0x8d05]
+    mov dx,29
     mov bp,10
+    mov bx,79
+    cmp ax,5
+    je .paint
+    mov bx,69
+    cmp ax,6
+    jne .done
 .paint:
     mov ax,dx
     imul di,ax,160
     add di,2
     xor si,si
 .row:
-    cmp ax,108
+    cmp ax,bx
     jae .done
     push ax
     mov cx,140
@@ -988,4 +1025,7 @@ disk_format:
     call far [cs:disk_gui_gate]
     ret
 
+%ifdef TRAINER
+%include "cappo_trainer.inc"
+%endif
 code_end:

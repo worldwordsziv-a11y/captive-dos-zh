@@ -51,6 +51,7 @@ class Renderer:
         self.cjk = False
         self.shadow = True
         self.extents = []
+        self.compact = False
 
     def pixels(self, masks, width, top):
         color = PALETTE.get(self.color & 31, (175, 175, 175))
@@ -105,7 +106,10 @@ class Renderer:
                 assert 0 <= glyph < self.glyphs
                 cursor += 1
                 self.cjk = True
-                self.pixels(struct.unpack_from(">10H", self.resource, self.bitmaps + glyph * 20), 10, 0)
+                masks = struct.unpack_from(">10H", self.resource, self.bitmaps + glyph * 20)
+                if self.compact:
+                    masks = (*masks[:5], masks[5] | masks[6], *masks[7:])
+                self.pixels(masks, 10, 0)
                 self.x += 10
             elif op == 0x0E:
                 pass  # The disk-status fixture represents a slot list.
@@ -146,6 +150,7 @@ class Renderer:
     def record(self, row):
         key = row["id"][6:]
         self.fixture = key
+        self.compact = 0x190E1 <= int(key, 16) <= 0x1926B
         self.y_offset = MENU_BLIT_Y_OFFSET if row["category"] in MENU_CATEGORIES else 0
         if key in VECTOR_POSITIONS:
             x, y, color = VECTOR_POSITIONS[key]
@@ -175,8 +180,10 @@ def verify(output):
     assert resource[renderer.bitmaps:] == atlas(FONT.read_text(encoding="utf-8"), manifest["glyphs"])
     for row in rows.values():
         if row["patch_mode"] == "redirect":
-            offset = int(row["image_offset"], 16) + 3 * row["has_header_3b"]
-            assert exe[offset:offset + 4] == redirect(renderer.ids[row["id"]])
+            prefix = 3 * row["has_header_3b"]
+            offset = int(row["image_offset"], 16) + prefix
+            pad_len = 4 if row["id"] in {"cappo_14274", "cappo_1a213", "cappo_1a217"} else len(bytes.fromhex(row["raw_hex"])) - prefix
+            assert exe[offset:offset + pad_len] == redirect(renderer.ids[row["id"]], pad_len)
     assert redirect(0) == b"\x0f\x01\x01\0"
     assert redirect(254) == b"\x0f\xff\x01\0"
     assert redirect(255) == b"\x0f\x01\x02\0"
@@ -242,15 +249,21 @@ def verify_machine_code(output):
     def gate(name, **registers):
         return call(manifest["hook_exports"][name], far=True, **registers)
 
-    def in_grid(y, start, pitch, count):
+    def write_word(offset, value):
+        machine.mem_write(game_ds * 16 + offset, struct.pack("<H", value))
+
+    def read_word(offset):
+        return struct.unpack("<H", machine.mem_read(game_ds * 16 + offset, 2))[0]
+
+    def in_grid(y, start, pitch, count, height=10):
         if y < start:
             return None
         row, within = divmod(y - start, pitch)
-        return row if row < count and within < 10 else None
+        return row if row < count and within < height else None
 
     for y in range(200):
         _, bx, _, _, _, flags = gate("shop_home", DX=y)
-        row = in_grid(y, 117, 11, 4)
+        row = in_grid(y, 113, 10, 4)
         assert bx == (0 if row is None else row + 1)
         assert bool(flags & 0x40) == (row is None)
         _, _, _, dx, _, flags = gate("skills_row", DX=y)
@@ -262,19 +275,30 @@ def verify_machine_code(output):
         assert flags & 1 or bool(flags & 0x40) == (81 <= y < 91)
         *_, flags = gate("skip_row", DX=y)
         assert flags & 1
-        if 80 <= y < 140:
-            assert gate("list_row", DX=y)[1] == (y - 80) // 10
-        if 79 <= y < 129:
-            assert gate("material_row", DX=y, CX=104)[1] == (y - 79) // 10
-        if 81 <= y < 121:
-            assert gate("grade_row", DX=y, CX=104)[1] == (y - 81) // 10
-    for state, start in ((0, 86), (1, 80), (5, 79), (6, 81)):
+        if 84 <= y < 138:
+            assert gate("list_row", DX=y)[1] == (y - 84) // 9
+        if 84 <= y < 134:
+            assert gate("material_row", DX=y, CX=104)[1] == (y - 84) // 10
+        if 84 <= y < 124:
+            assert gate("grade_row", DX=y, CX=104)[1] == (y - 84) // 10
+    for state, start in ((0, 86), (1, 84), (5, 84), (6, 84)):
         machine.mem_write(game_ds * 16 + 0x8D05, struct.pack("<H", state))
         assert gate("shop_gate", DX=start - 1)[-1] & 1
         assert not gate("shop_gate", DX=start)[-1] & 1
     machine.mem_write(game_ds * 16 + 0x8D41, b"\x01\x00")
-    for y in (138, 139, 148, 149, 150):
-        assert bool(gate("skip_row", DX=y)[-1] & 1) == (not 139 <= y < 149)
+    for y in (137, 138, 146, 147, 148):
+        assert bool(gate("skip_row", DX=y)[-1] & 1) == (not 138 <= y < 147)
+
+    for y in range(112, 157):
+        write_word(0x8D05, 0)
+        call(0xAA30, CX=104, DX=0x100 | y)
+        row = in_grid(y, 113, 10, 4)
+        assert read_word(0x8D05) == (0 if row is None else row + 1), y
+    for state in (1, 2, 3, 4, 5, 6, 7):
+        for y in (147, 156):
+            write_word(0x8D05, state)
+            call(0xAA30, CX=104, DX=0x100 | y)
+            assert read_word(0x8D05) == int(state >= 5), (state, y)
 
     # Enter through A75B to exercise nested selectors and remember the dialog.
     for page in (0xA7FE, 0xA85C, 0xA8B4, 0xA8FA, 0xA931, 0xA971):
@@ -322,16 +346,44 @@ def verify_machine_code(output):
         assert bytes(machine.mem_read(full + row * 320 + 3, 10)) == bytes(
             2 | bool(bits & (0x8000 >> bit)) for bit in range(10))
 
-    # Exercise the original inspect dispatcher's two numeric templates.
-    # Their compacted glyphs must fit between the heading and bottom bevel.
+    # Use the same coordinates and entry points as the inspect dispatcher.
     panel = (game_cs + 0x1BBA) * 16
-    for entry, table_y, expected in ((0xA7B7, 0x9AA1, range(11, 19)),
+    for entry, table_y, expected in ((0xA762, 0x9AB1, range(11, 19)),
+                                     (0xA7B7, 0x9AA1, range(11, 19)),
+                                     (0xA774, 0x9AA9, range(11, 19)),
                                      (0xA74D, 0x9A99, range(19, 27))):
         y, = struct.unpack_from("<H", image, DS + table_y)
         machine.mem_write(panel, b"\x04" * (160 * 28))
         call(0xA78F, SI=entry, AX=29, BX=1, CX=y)
-        ink = [row for row in range(28) if 0x13 in machine.mem_read(panel + row * 160 + 30, 20)]
+        left = 30 if entry != 0xA774 else 45
+        ink = [row for row in range(28) if 0x13 in machine.mem_read(panel + row * 160 + left, 25)]
         assert ink == list(expected), (entry, ink)
+    machine.mem_write(panel, b"\x04" * (160 * 28))
+    jam_y, = struct.unpack_from("<H", image, 0x60ED)
+    call(0xA78F, SI=0xA793, AX=29, BX=0x8E, CX=jam_y)
+    assert [row for row in range(28) if 0x18 in machine.mem_read(panel + row * 160 + 30, 30)] == list(range(19, 27))
+
+    def draw_label(entry, x, top, bottom, ink):
+        call(0xA75B, SI=entry)
+        return {(col, row) for row in range(top, bottom) for col in x
+                if machine.mem_read(panel + row * 160 + col, 1)[0] == ink}
+
+    machine.mem_write(game_ds * 16 + 0x8D03, b"\x01\x00")
+    machine.mem_write(panel, b"\x04" * (160 * 115))
+    labels = draw_label(0xAC90, range(144), 0, 115, 0x13)
+    assert {y for _, y in labels} == set(range(21, 29))
+    left = {(x, y) for x, y in labels if x < 40}
+    right = labels - left
+    assert left and right
+    assert all(7 <= x < 27 for x, _ in left)
+    assert all(119 <= x < 139 for x, _ in right)
+    machine.mem_write(game_ds * 16 + 0x8D0B, struct.pack("<H", 65500))
+    machine.mem_write(panel, b"\x04" * (160 * 115))
+    assert draw_label(0xAC90, range(144), 0, 115, 0x13) == right
+    main_menu = draw_label(0xAD51, range(144), 90, 112, 0x13)
+    farewell = draw_label(0xAC7A, range(144), 90, 115, 0x11)
+    assert {y for _, y in main_menu} == set(range(93, 101))
+    assert {y for _, y in farewell} == set(range(103, 111))
     print("Executed the patched real-mode renderer, nested selectors and menu hitbox boundaries.")
 
 def main():

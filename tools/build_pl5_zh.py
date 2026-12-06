@@ -61,7 +61,12 @@ def rectangles():
 def icons(image, strings):
     boxes = rectangles()
     # Reconstruct the backdrop behind the English words. Keep the
-    # surrounding green tile, planet disk and spacecraft silhouette.
+    # surrounding green tile, planet disk, spacecraft silhouette and floppy shutter.
+    for y in range(11, 16):
+        for x in range(167, 178):
+            if image.getpixel((x, y)) == 24:
+                image.putpixel((x, y), 26)
+    draw(image, strings["save"], 172, 7, 17, outline=18)
     for y in range(20, 26):
         for x in range(163, 180):
             image.putpixel((x, y), 27 if x < 178 else 18)
@@ -71,6 +76,14 @@ def icons(image, strings):
     for name in ("orbit", "land"):
         x, y, right, _ = boxes[name]
         draw(image, strings[name], (x + right) // 2, y + 1, 17, outline=18)
+    # Render 9px Chinese LIFE/POWER labels in the unused bottom-right yellow atlas area
+    # using transparent background (index 0) and 1px black drop shadow (index 18).
+    boxes["life_zh"] = (240, 128, 272, 138)
+    boxes["power_zh"] = (240, 140, 272, 150)
+    for key, label, color in (("life_zh", "life", 31), ("power_zh", "power", 25)):
+        x, y, right, bottom = boxes[key]
+        image.paste(0, (x, y, right, bottom))
+        draw(image, strings[label], x + 19, y - 1, color, shadow=18)
     return boxes
 
 
@@ -109,7 +122,7 @@ def build():
         localized = original.copy()
         strings = {entry["id"]: entry["zh_annotated"] for entry in row["labels"]}
         regions = (title if name == "GAMESCRN.PL5" else icons)(localized, strings)
-        editable = ("Title viewport",) if name == "GAMESCRN.PL5" else ("orbit", "land")
+        editable = ("Title viewport",) if name == "GAMESCRN.PL5" else ("save", "orbit", "land", "life_zh", "power_zh")
         for i, (before, after) in enumerate(zip(original.tobytes(), localized.tobytes())):
             if before != after and not any(x <= i % 320 < r and y <= i // 320 < b
                                            for x, y, r, b in (regions[key] for key in editable)):
@@ -123,7 +136,8 @@ def build():
             if bytes(indexed.getpalette()[:96]) != palette or encode(decode(packed, palette)) != packed:
                 raise ValueError(f"{name}: palette or packed bytes changed during round trip")
         (MEDIA / "CAPICS" / name).write_bytes(packed)
-        previews.extend((label, original, localized, box, 4 if label in ("orbit", "land") else 2)
+        previews.extend((label, original, localized, box,
+                         4 if label in ("save", "orbit", "land", "life_zh", "power_zh") else 2)
                         for label, box in regions.items())
         print(f"{name}: {len(packed)} bytes, palette and pixel/byte round trip exact")
     compare(previews)
