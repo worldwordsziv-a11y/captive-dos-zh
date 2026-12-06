@@ -6,11 +6,11 @@
 [![Translation](https://img.shields.io/badge/Translation-100%25%20%E9%9B%B6%E6%9C%BA%E7%BF%BB%E7%B2%BE%E8%AF%91-2EA44F?style=flat-square)](#汉化特色)
 [![Font](https://img.shields.io/badge/Font-Fusion%20Pixel%2010px%20(OFL%201.1)-orange?style=flat-square)](OFL-Fusion-Pixel.txt)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
-[![MadeBy](https://img.shields.io/badge/Made%20By-Gemini%20(Neon)%20%E2%86%92%20GPT%20(Sol)-74AA9C?style=flat-square)](#致谢与许可)
+[![MadeBy](https://img.shields.io/badge/Made%20By-Gemini%20%E2%86%92%20GPT-74AA9C?style=flat-square)](#致谢与许可)
 
 > 经典科幻第一人称地牢探索 RPG **《囚徒》（*Captive*, 1992 PC-DOS v1.09）** 的完整简体中文汉化补丁与开源逆向工程项目（*Complete Simplified Chinese Localization & 16-bit Real-Mode VGA Font Hook for Captive PC-DOS*）。
 >
-> **制作说明**：本项目由 **Gemini (Neon)** 指挥 **GPT (Sol)** 制作。
+> **制作说明**：本项目由 **Gemini** 指挥 **GPT** 制作。
 
 
 
@@ -178,6 +178,6 @@ python -B tools/pack_patch_release.py
 - **原版游戏**：*Captive*（1990 / 1992 PC-DOS）© Antony Crowther / Mindscape / TAG / Pete James。
 - **像素中文字库**：[TakWolf/fusion-pixel-font](https://github.com/TakWolf/fusion-pixel-font)（Fusion Pixel 10px，SIL Open Font License 1.1）。
 - **开源工具链**：[NASM](https://www.nasm.us/)、[DOSBox-X](https://dosbox-x.com/)、[Unicorn Engine](https://www.unicorn-engine.org/)、[Pillow](https://python-pillow.org/)。
-- **汉化制作**：[@worldwordsziv-a11y](https://github.com/worldwordsziv-a11y)（由 **Gemini (Neon)** 指挥 **GPT (Sol)** 制作）
+- **汉化制作**：[@worldwordsziv-a11y](https://github.com/worldwordsziv-a11y)（由 **Gemini** 指挥 **GPT** 制作）
 
 详细第三方许可与版权说明请参见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
